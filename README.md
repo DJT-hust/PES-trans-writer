@@ -87,6 +87,8 @@ Strict mode is intended before finalization; it will fail while TODO placeholder
 
 ## Reference verification
 
+The empty scaffold leaves the bibliography commands commented so a draft without citations can build. After adding the first verified citation and its BibTeX entry, uncomment both bibliography lines in `main.tex`.
+
 `validate_bibtex.py` performs mechanical checks only. It does not replace primary publisher pages, DOI/Crossref records, or a human check of whether the source supports the cited claim. Google Scholar is useful for discovery where available. Passing the script means the metadata is internally consistent enough for review; it does not certify that the reference is appropriate.
 
 ## Tests
