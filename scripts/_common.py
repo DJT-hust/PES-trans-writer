@@ -7,7 +7,7 @@ import re
 from pathlib import Path
 from typing import List
 
-PLACEHOLDER_RE = re.compile(r"\b(TODO|TBD|PLACEHOLDER|INSERT|UNKNOWN|XXX|\?\?\?)\b", re.I)
+PLACEHOLDER_RE = re.compile(r"\b(?:TODO|TBD|PLACEHOLDER|INSERT|UNKNOWN|XXX)\b|\?{3,}", re.I)
 
 
 def has_placeholder(text: str) -> bool:
@@ -44,28 +44,29 @@ def parse_contributions(path: Path) -> List[str]:
     """
     if not path.exists():
         raise FileNotFoundError(path)
-    text = path.read_text(encoding="utf-8", errors="replace")
-    items: List[str] = []
-    for raw in text.splitlines():
-        line = raw.strip()
-        if not line or line.startswith("#"):
+    lines = [
+        raw.strip() for raw in path.read_text(encoding="utf-8-sig").splitlines()
+        if raw.strip() and not raw.lstrip().startswith(("#", "<!--"))
+    ]
+    labeled = re.compile(
+        r"^(?:[-*]\s+)?(?:Contribution\s+)?C?\s*(\d+)\s*[:.)-]\s*(.*)$", re.I
+    )
+    matches = [m for line in lines if (m := labeled.match(line))]
+    if matches:
+        candidates = [m[2].strip() for m in matches]
+    else:
+        bullets = [re.sub(r"^[-*]\s+", "", line) for line in lines if re.match(r"^[-*]\s+", line)]
+        candidates = bullets or lines
+
+    unique: dict[str, str] = {}
+    for item in candidates:
+        if not item or has_placeholder(item) or re.match(r"^optional(?:[\s.:]|$)", item, re.I):
             continue
-        line = re.sub(r"^[-*]\s+", "", line)
-        line = re.sub(r"^(?:Contribution\s*)?C?\s*[1-3]\s*[:.)-]\s*", "", line, flags=re.I)
-        line = line.strip()
-        if not line or has_placeholder(line):
+        # Labeled statements are explicit and may be concise or multilingual.
+        if not matches and sum(ch.isalnum() for ch in item) < 25:
             continue
-        if len(re.findall(r"[A-Za-z0-9]", line)) < 25:
-            continue
-        items.append(line)
-    seen = set()
-    out: List[str] = []
-    for item in items:
-        key = re.sub(r"\s+", " ", item.lower())
-        if key not in seen:
-            seen.add(key)
-            out.append(item)
-    return out[:3]
+        unique.setdefault(" ".join(item.casefold().split()), item)
+    return list(unique.values())
 
 
 def require_contributions(path: Path | None, draft: bool = False) -> List[str]:
@@ -84,6 +85,8 @@ def require_contributions(path: Path | None, draft: bool = False) -> List[str]:
             "ERROR: confirmed contributions are required. Provide --contributions path/to/contributions.md "
             "with exactly 2 or 3 non-placeholder items, or use --draft only for a non-submission skeleton."
         )
+    if not path.is_file():
+        raise SystemExit(f"ERROR: contribution file not found: {path}")
     parsed = parse_contributions(path)
     if not (2 <= len(parsed) <= 3):
         raise SystemExit(

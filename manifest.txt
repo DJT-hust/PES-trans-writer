@@ -1,6 +1,6 @@
 # PES-trans-writer Manifest
 
-Skill name: PES-trans-writer
+Skill name: pes-trans-writer
 Purpose: IEEE PES Transactions manuscript drafting from project code/data with contribution, narrative, figure, reference, and evidence gates.
 
 Files:
@@ -10,6 +10,7 @@ Files:
 - SKILL.md
 - checklists/pre_submission_checklist.md
 - checklists/style_calibration_checklist.md
+- examples/revision_workflow.md
 - examples/workflow.md
 - requirements.txt
 - scripts/_common.py

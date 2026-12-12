@@ -4,7 +4,15 @@
 
 It is designed for evidence-based writing: Codex should inspect the project, extract the method and results, confirm 2--3 contributions, build a manuscript-level narrative logic map, plan figures, verify references, and only then draft IEEEtran-compatible LaTeX sections.
 
-## Hard gates
+## Quick start
+
+Use Python 3.10+ from the repository root. To invoke the skill in Codex, use `$pes-trans-writer`. The core workflows use the standard library; install `requirements.txt` only if you need richer spreadsheet or MATLAB-file support.
+
+- **New manuscript:** follow the full workflow below.
+- **Revise or review an existing passage:** give the skill the target section and desired level of editing. It should not regenerate the paper.
+- **Answer reviewer comments:** use the [revision workflow](examples/revision_workflow.md), with the reviewed manuscript and the latest experiment evidence.
+
+## Full-manuscript gates
 
 1. **Confirmed contributions first.** Full manuscript drafting requires exactly two or three non-placeholder contributions.
 2. **Narrative logic before prose.** The manuscript must include `narrative_logic_map.md` and `section_logic_checklist.md`. These files define the argument chain: system need -> technical bottleneck -> grouped literature gap -> proposed mechanism -> contribution-specific validation -> practical implication.
@@ -50,6 +58,8 @@ python scripts/latex_sanity_check.py paper/main.tex
 python scripts/validate_bibtex.py paper/refs.bib --tex-root paper --audit paper/reference_audit.md
 ```
 
+Re-running the skeleton builder leaves existing LaTeX, bibliography, audit, and planning files untouched. Use a fresh output directory to compare versions. The explicit `--overwrite-manuscript` and `--overwrite-planning` options replace their respective groups.
+
 Use `--draft` only for early scaffolding. A draft scaffold is not submission-ready and should not be used to generate final manuscript prose.
 
 ## Narrative logic map
@@ -77,7 +87,9 @@ Strict mode is intended before finalization; it will fail while TODO placeholder
 
 ## Reference verification
 
-`validate_bibtex.py` performs mechanical checks only. It does not replace Google Scholar, IEEE Xplore, primary publisher pages, or human judgement on venue quality. Passing the script means the metadata is internally consistent enough for review; it does not certify that the reference is appropriate.
+The empty scaffold leaves the bibliography commands commented so a draft without citations can build. After adding the first verified citation and its BibTeX entry, uncomment both bibliography lines in `main.tex`.
+
+`validate_bibtex.py` performs mechanical checks only. It does not replace primary publisher pages, DOI/Crossref records, or a human check of whether the source supports the cited claim. Google Scholar is useful for discovery where available. Passing the script means the metadata is internally consistent enough for review; it does not certify that the reference is appropriate.
 
 ## Tests
 
@@ -85,4 +97,4 @@ Strict mode is intended before finalization; it will fail while TODO placeholder
 make test
 ```
 
-The tests use only the Python standard library and check strict contribution gating, narrative-map generation, skeleton generation, sanity checks, and reference-validation failure modes.
+The tests use only the Python standard library. They exercise the actual CLI for input validation, non-destructive regeneration, narrative evidence rows, and LaTeX checks. For an actual PDF build, install LaTeX with IEEEtran, then run `latexmk -cd -pdf -interaction=nonstopmode -halt-on-error paper/main.tex`. A passing linter is not a PDF build or a substitute for reading the [current IEEE PES Author’s Kit](https://ieee-pes.org/publications/authors-kit/).
