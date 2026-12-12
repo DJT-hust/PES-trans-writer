@@ -45,8 +45,9 @@ Power systems, optimization, electricity markets, renewable energy integration.
 \appendices
 \input{sections/appendix}
 
-\bibliographystyle{IEEEtran}
-\bibliography{refs}
+% Uncomment the next two lines after adding the first verified citation.
+% \bibliographystyle{IEEEtran}
+% \bibliography{refs}
 
 \end{document}
 '''
