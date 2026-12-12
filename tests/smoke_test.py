@@ -46,6 +46,7 @@ class WorkflowTest(unittest.TestCase):
                      "figure_plan.md", "figures/figure_structures.md", "reproducibility_manifest.md"):
             self.assertTrue((self.paper / name).is_file(), name)
         self.assertIn(r"Dispatch \& Storage\_Study", (self.paper / "main.tex").read_text(encoding="utf-8"))
+        self.assertIn(r"% \bibliography{refs}", (self.paper / "main.tex").read_text(encoding="utf-8"))
         self.assertNotIn("C3", (self.paper / "figure_plan.md").read_text(encoding="utf-8"))
         tex = "\n".join(p.read_text(encoding="utf-8") for p in self.paper.rglob("*.tex"))
         self.assertNotIn(r"\cite{todo}", tex)
