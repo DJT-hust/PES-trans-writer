@@ -11,12 +11,7 @@ References are a hard gate in `PES-trans-writer`.
 
 ## Verification rule
 
-Every cited reference must be a real, traceable publication. Before inserting a citation into the TeX source, verify it using:
-
-1. Google Scholar search results, and
-2. a primary source such as IEEE Xplore, ACM, Springer, Elsevier, INFORMS, arXiv for preprints only when acceptable, official conference proceedings, or DOI/Crossref metadata.
-
-The title, authors, venue, year, volume/issue/pages, and DOI must match the BibTeX entry as closely as possible.
+Verify the publication against a primary publisher, proceedings, or DOI/Crossref record. Check the relevant passage before using it to support a technical claim. Use Google Scholar for discovery where available; log an unavailable check honestly and rely on a verified primary source. Verify the title, authors, venue, and date. Include volume, issue, or pages only when assigned. If a source cannot be checked, leave it uncited and flag the gap.
 
 ## Preferred venues
 
