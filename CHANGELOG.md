@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased
+
+- Add scoped manuscript review, revision, and evidence-backed rebuttal workflows.
+- Preserve manuscript, bibliography, audit, and planning files on scaffold reruns by default.
+- Reject excess contributions rather than truncating them; support labeled multilingual statements.
+- Validate distinct contribution evidence rows, active TeX inputs, and graphics declared through `\graphicspath`.
+- Exercise real CLI behavior in the regression tests.
+
 ## 2026-05-17 -- Narrative logic gate repair
 
 - Added a mandatory manuscript-level narrative gate.

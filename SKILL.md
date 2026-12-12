@@ -1,13 +1,17 @@
 ---
-name: PES-trans-writer
-description: Draft IEEE PES Transactions-style LaTeX manuscripts from experimental code, project folders, and result data with contribution-first narrative logic, figure plans, reference audits, and low-AI-tone technical prose.
+name: pes-trans-writer
+description: Draft full IEEE PES Transactions manuscripts from research code and data, review or revise targeted manuscript sections without rebuilding the paper, and prepare evidence-backed point-by-point reviewer responses. Use for PES journal LaTeX, paper logic, numerical evidence, citations, and submission checks.
 ---
 
 # PES-trans-writer
 
-## Purpose
+## Choose the task scope
 
-Use this skill in Codex to draft IEEE PES Transactions-style LaTeX manuscripts from experimental code, project folders, and result data. The output should be low-AI-tone, logically structured, technically precise, and terminology-preserving.
+- **Full manuscript or new scaffold:** use the full-paper gates below. Confirm contributions before full drafting. Use `--draft` only for an explicitly provisional scaffold, never submission-ready prose.
+- **Existing section or review:** locate the requested passage and inspect only the context and evidence it depends on. No new full-paper gate for a local review or edit. Preserve approved claims, technical terms, LaTeX labels and bibliography keys. If a change would alter the scientific meaning or add a new claim, flag it for author confirmation.
+- **Revision or rebuttal:** use [Revision and rebuttal](examples/revision_workflow.md). Distinguish completed changes from proposed work and do not contact a journal or submit anything.
+
+For journal fit, length, abstract, disclosures, or submission rules, check the [current IEEE PES Author’s Kit](https://ieee-pes.org/publications/authors-kit/) and target journal instructions. Do not treat a scaffold or the tool output as a compliance certification.
 
 ## Inputs
 
@@ -24,7 +28,7 @@ The user may provide:
 
 Before drafting a full manuscript, obtain exactly two or three confirmed contribution statements. If the user has not provided them, inspect the project and propose 2--3 candidate contributions for confirmation. Do not proceed to final manuscript prose until the contributions are confirmed.
 
-Use `templates/contribution_intake_form.md`. The scripts enforce this gate unless `--draft` is explicitly used.
+Use `templates/contribution_intake_form.md`. The scripts check that the file supplies two or three usable statements; only the author can confirm them.
 
 ### 2. Narrative logic map
 
@@ -50,7 +54,7 @@ The figure plan must map each figure to a contribution, section, source data/cod
 
 All references must be placed in `paper/refs.bib`. Do not use manual `thebibliography`. Do not insert fake citation keys such as `\cite{todo}`. Until a source is verified, use a LaTeX comment rather than a citation command.
 
-Each cited source must be real and traceable through Google Scholar and a primary source or DOI/Crossref metadata. Prefer IEEE Transactions series, high-recognition AI venues, and recognized operations research, economics, or energy-economics journals. Do not use MDPI, warning-list, predatory, unverifiable, or low-quality sources.
+Each cited source must be real and traceable through a primary source or DOI/Crossref metadata. Use Google Scholar for discovery where available; if it cannot be checked, record that limitation and do not claim it was checked. Prefer IEEE Transactions series, high-recognition AI venues, and recognized operations research, economics, or energy-economics journals. Do not use MDPI, warning-list, predatory, unverifiable, or low-quality sources.
 
 Create an audit block for every cited key in `paper/reference_audit.md`.
 
@@ -80,7 +84,7 @@ Follow IEEE PES Transactions conventions:
 3. Ask for or propose 2--3 contributions and wait for confirmation.
 4. Run `scripts/build_narrative_map.py --contributions ...` and complete the narrative map.
 5. Run `scripts/build_figure_plan.py --contributions ...`.
-6. Run `scripts/build_ieee_skeleton.py --contributions ...`.
+6. Run `scripts/build_ieee_skeleton.py --contributions ...`. Regeneration preserves all existing outputs by default. When new contributions conflict with an existing map or text, reconcile deliberately; do not overwrite a draft merely to refresh a template.
 7. Draft each section only from the completed narrative map, verified project evidence, and confirmed contributions.
 8. Add references only after verification and BibTeX audit.
 9. Run `scripts/validate_narrative_logic.py`, `scripts/validate_bibtex.py`, and `scripts/latex_sanity_check.py`.
@@ -102,11 +106,11 @@ Derive the model from the project code. Define sets, variables, parameters, obje
 
 ### Case studies and numerical results
 
-State data, test system, baselines, solvers, hardware, time resolution, and scenario settings. Each result paragraph should start with the observation, then provide numbers, mechanism, and implication.
+State data, test system, baselines, solvers, hardware, time resolution, and scenario settings. For a runtime claim, report which steps are timed, the solver budget, paired instances, and feasible/on-time counts; compare at matched feasibility and solution quality, and keep timeouts or failed cases visible. Distinguish relative percent from percentage-point changes. Lead each results paragraph with the observation, then give the numbers, mechanism, and implication.
 
 ### References
 
-Use `refs.bib` only. Mechanical script checks are not sufficient; Google Scholar and primary-source checks remain mandatory.
+Use `refs.bib` only. Mechanical script checks are not sufficient; Verify publisher or DOI metadata and read the relevant part of the source before claiming that it supports a statement.
 
 ## Failure behavior
 
