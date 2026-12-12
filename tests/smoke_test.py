@@ -1,118 +1,130 @@
 #!/usr/bin/env python3
-"""Standard-library smoke tests for PES-trans-writer.
-
-The tests avoid network access, do not require LaTeX, and avoid spawning
-external processes so they remain stable in constrained Codex environments.
-"""
+"""Offline end-to-end CLI tests for the PES manuscript workflow."""
 
 from __future__ import annotations
 
-import shutil
+import subprocess
 import sys
 import tempfile
+import unittest
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-SCRIPTS = ROOT / "scripts"
-sys.path.insert(0, str(SCRIPTS))
-
-from _common import require_contributions  # noqa: E402
-from build_figure_plan import build_plan, build_structures  # noqa: E402
-from build_ieee_skeleton import (  # noqa: E402
-    CLAIM_EVIDENCE,
-    MACROS,
-    MAIN_TEX,
-    REFS,
-    REFERENCE_AUDIT,
-    REPRO_MANIFEST,
-    build_sections,
-    contribution_map,
-    figure_plan_stub,
-    figure_structures_stub,
-)
-from build_narrative_map import build_narrative_map, build_section_logic_checklist  # noqa: E402
+CONTRIBUTIONS = """C1: We formulate a network-constrained dispatch model for distributed resources.
+C2: We evaluate feasible scheduling coverage against a cold-start optimizer.
+"""
 
 
-def build_paper_direct(paper: Path, contributions: list[str], title: str = "Smoke Test") -> None:
-    sections_dir = paper / "sections"
-    figures_dir = paper / "figures"
-    sections_dir.mkdir(parents=True, exist_ok=True)
-    figures_dir.mkdir(parents=True, exist_ok=True)
-    (paper / "main.tex").write_text(MAIN_TEX.replace("__TITLE__", title), encoding="utf-8")
-    (paper / "macros.tex").write_text(MACROS, encoding="utf-8")
-    for name, content in build_sections(contributions, draft=False).items():
-        (sections_dir / name).write_text(content, encoding="utf-8")
-    (paper / "refs.bib").write_text(REFS, encoding="utf-8")
-    (paper / "reference_audit.md").write_text(REFERENCE_AUDIT, encoding="utf-8")
-    (paper / "narrative_logic_map.md").write_text(build_narrative_map(contributions, "IEEE PES Transactions", title), encoding="utf-8")
-    (paper / "section_logic_checklist.md").write_text(build_section_logic_checklist(contributions), encoding="utf-8")
-    (paper / "contribution_map.md").write_text(contribution_map(contributions), encoding="utf-8")
-    (paper / "figure_plan.md").write_text(figure_plan_stub(contributions), encoding="utf-8")
-    (figures_dir / "figure_structures.md").write_text(figure_structures_stub(contributions), encoding="utf-8")
-    (paper / "claim_evidence_table.md").write_text(CLAIM_EVIDENCE, encoding="utf-8")
-    (paper / "reproducibility_manifest.md").write_text(REPRO_MANIFEST, encoding="utf-8")
+class WorkflowTest(unittest.TestCase):
+    def setUp(self):
+        temp = tempfile.TemporaryDirectory()
+        self.addCleanup(temp.cleanup)
+        self.work = Path(temp.name)
+        self.paper = self.work / "paper"
+        self.contributions = self.work / "contributions.md"
+        self.contributions.write_text(CONTRIBUTIONS, encoding="utf-8")
 
-
-def main() -> None:
-    tmp = Path(tempfile.mkdtemp(prefix="pes_writer_test_"))
-    try:
-        contrib = tmp / "contrib.md"
-        contrib.write_text(
-            "C1: We formulate a network-constrained scheduling model that links electricity dispatch, storage operation, and carbon trading decisions.\n\n"
-            "C2: We design a reproducible computational workflow that maps project data and optimization outputs to verified manuscript claims.\n",
-            encoding="utf-8",
+    def run_script(self, name, *args, code=0):
+        res = subprocess.run(
+            [sys.executable, str(ROOT / "scripts" / name), *map(str, args)],
+            cwd=self.work, capture_output=True, encoding="utf-8", timeout=15,
         )
-        paper = tmp / "paper"
+        output = res.stdout + res.stderr
+        self.assertEqual(res.returncode, code, output)
+        return output
 
-        try:
-            require_contributions(None, draft=False)
-        except SystemExit:
-            pass
-        else:
-            raise AssertionError("Contribution gate did not fail without contributions.")
+    def build(self, *args, code=0):
+        return self.run_script(
+            "build_ieee_skeleton.py", "--out", self.paper, "--contributions", self.contributions,
+            "--title", "Dispatch & Storage_Study", *args, code=code,
+        )
 
-        contributions = require_contributions(contrib, draft=False)
-        assert len(contributions) == 2
+    def test_generates_expected_tex_and_plans(self):
+        self.build()
+        for name in ("main.tex", "refs.bib", "reference_audit.md", "claim_evidence_table.md",
+                     "narrative_logic_map.md", "section_logic_checklist.md", "contribution_map.md",
+                     "figure_plan.md", "figures/figure_structures.md", "reproducibility_manifest.md"):
+            self.assertTrue((self.paper / name).is_file(), name)
+        self.assertIn(r"Dispatch \& Storage\_Study", (self.paper / "main.tex").read_text(encoding="utf-8"))
+        self.assertNotIn("C3", (self.paper / "figure_plan.md").read_text(encoding="utf-8"))
+        tex = "\n".join(p.read_text(encoding="utf-8") for p in self.paper.rglob("*.tex"))
+        self.assertNotIn(r"\cite{todo}", tex)
+        self.assertNotIn("`", tex)
+        self.run_script("latex_sanity_check.py", self.paper / "main.tex")
 
-        narrative = build_narrative_map(contributions, "IEEE Transactions on Smart Grid", "Smoke Test")
-        section_logic = build_section_logic_checklist(contributions)
-        assert "Contribution-to-evidence chain" in narrative
-        assert "system need" in narrative.lower()
-        assert "technical bottleneck" in narrative.lower()
-        assert "Numerical Results" in section_logic
+    def test_rejects_missing_and_four_contributions(self):
+        output = self.run_script("build_ieee_skeleton.py", "--out", self.paper, code=1)
+        self.assertIn("confirmed contributions are required", output)
+        self.assertFalse(self.paper.exists())
+        self.contributions.write_text(CONTRIBUTIONS + "C3: Third distinct statement.\nC4: Fourth distinct statement.\n", encoding="utf-8")
+        self.assertIn("found 4", self.build(code=1))
+        self.assertFalse(self.paper.exists())
 
-        fig_plan = build_plan(contributions)
-        fig_structures = build_structures(contributions)
-        assert "C3" not in fig_plan
-        assert "Figure Structures" in fig_structures
+    def test_supports_draft_only_and_ignores_unfinished_slots(self):
+        output = self.run_script("build_ieee_skeleton.py", "--out", self.paper, "--draft")
+        self.assertIn("Draft contribution slots", output)
+        intro = (self.paper / "sections/introduction.tex").read_text(encoding="utf-8")
+        self.assertIn("provisional", intro)
+        self.contributions.write_text("C1: 建立面向配电网约束的运行模型。\nC2: 对比可行调度的计算时间。\nC3: ???\n"
+                                      "- Extra explanatory material that is not a contribution.\n", encoding="utf-8")
+        output = self.build()
+        self.assertIn("Contribution statements supplied: 2", output)
 
-        build_paper_direct(paper, contributions)
-        required = [
-            "main.tex",
-            "claim_evidence_table.md",
-            "narrative_logic_map.md",
-            "section_logic_checklist.md",
-            "contribution_map.md",
-            "figure_plan.md",
-            "figures/figure_structures.md",
-            "refs.bib",
-            "reference_audit.md",
-        ]
-        for rel in required:
-            assert (paper / rel).exists(), rel
+    def test_preserves_all_existing_outputs_and_can_restore_missing_files(self):
+        self.build()
+        for path in self.paper.rglob("*"):
+            if path.is_file():
+                path.write_bytes(("hand edited " + path.name).encode("utf-8"))
+        (self.paper / "sections/appendix.tex").unlink()
+        before = {p: p.read_bytes() for p in self.paper.rglob("*") if p.is_file()}
+        self.assertIn("wrote 1 file(s)", self.build())
+        self.assertTrue((self.paper / "sections/appendix.tex").is_file())
+        for path, content in before.items():
+            self.assertEqual(path.read_bytes(), content, str(path))
+        self.build("--overwrite-planning")
+        self.assertIn("hand edited", (self.paper / "refs.bib").read_text())
+        self.assertNotIn("hand edited", (self.paper / "reference_audit.md").read_text())
+        self.build("--overwrite-manuscript")
+        self.assertNotIn("hand edited", (self.paper / "refs.bib").read_text())
 
-        tex = "\n".join(p.read_text(encoding="utf-8") for p in paper.rglob("*.tex"))
-        assert "`" not in tex
-        assert "```" not in tex
-        assert "figures/example.pdf" not in tex
-        assert "\\cite{todo}" not in tex
-        assert "C3" not in (paper / "figure_plan.md").read_text(encoding="utf-8")
-        assert "One-sentence thesis" in (paper / "narrative_logic_map.md").read_text(encoding="utf-8")
-        assert "system need -> technical bottleneck" in (ROOT / "README.md").read_text(encoding="utf-8")
-        print("All smoke tests passed.")
-    finally:
-        shutil.rmtree(tmp, ignore_errors=True)
+    def test_strict_narrative_catches_duplicate_and_empty_rows(self):
+        self.build()
+        self.run_script("validate_narrative_logic.py", self.paper)
+        output = self.run_script("validate_narrative_logic.py", self.paper, "--strict", code=1)
+        self.assertEqual(output.count("Unresolved placeholders: narrative_logic_map.md"), 1)
+        for path in self.paper.rglob("*.md"):
+            path.write_text(path.read_text(encoding="utf-8").replace("TODO", "Verified run E1"), encoding="utf-8")
+        self.run_script("validate_narrative_logic.py", self.paper, "--strict")
+        mapping = self.paper / "narrative_logic_map.md"
+        text = mapping.read_text(encoding="utf-8")
+        mapping.write_text(text.replace("| C2 | Verified run", "| C1 | Verified run", 1), encoding="utf-8")
+        self.assertIn("exactly once", self.run_script("validate_narrative_logic.py", self.paper, "--strict", code=1))
+        mapping.write_text(text.replace("| C2 | Verified run E1 |", "| C2 |  |", 1), encoding="utf-8")
+        self.assertIn("Incomplete evidence mapping for C2", self.run_script("validate_narrative_logic.py", self.paper, "--strict", code=1))
+
+    def test_tex_ignores_nonactive_inputs_and_recognizes_graphics_path(self):
+        (self.work / "figures").mkdir()
+        (self.work / "figures/chart.pdf").touch()
+        tex = self.work / "main.tex"
+        verified = (r"\graphicspath{{figures/}}" "\n"
+                    r"% \input{commented_missing}" "\n"
+                    r"\newcommand{\draftnote}[1]{#1}" "\n"
+                    r"An improvement of 10\% is reported. \includegraphics{chart}" "\n")
+        tex.write_text(verified, encoding="utf-8")
+        self.run_script("latex_sanity_check.py", tex, "--strict")
+        tex.write_text(verified + r"\input{actual_missing}" "\n", encoding="utf-8")
+        self.assertIn("Missing TeX source:", self.run_script("latex_sanity_check.py", tex, code=1))
+        tex.write_text(verified + "% TODO verify the reference\n", encoding="utf-8")
+        self.assertIn("Draft still contains", self.run_script("latex_sanity_check.py", tex, "--strict", code=1))
+
+    def test_bibtex_reports_missing_cited_key(self):
+        self.build()
+        tex = self.paper / "sections/results.tex"
+        with tex.open("a", encoding="utf-8") as stream:
+            stream.write("\n" + r"\cite{not_in_local_bibliography}" + "\n")
+        output = self.run_script("validate_bibtex.py", self.paper / "refs.bib", "--tex-root", self.paper, code=1)
+        self.assertIn("not_in_local_bibliography", output)
 
 
 if __name__ == "__main__":
-    main()
+    unittest.main(verbosity=2)
