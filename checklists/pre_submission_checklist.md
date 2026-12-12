@@ -27,7 +27,7 @@
 - [ ] No manual `thebibliography` block exists.
 - [ ] No placeholder citation keys exist.
 - [ ] Every cited key has a `reference_audit.md` block.
-- [ ] Each cited paper has been checked on Google Scholar and a primary source or DOI/Crossref.
+- [ ] Each cited paper was verified against a primary source or DOI/Crossref, and its relevance to the claim was checked.
 - [ ] No MDPI, warning-list, predatory, unverifiable, or low-recognition source is used.
 
 ## LaTeX and style
@@ -38,6 +38,12 @@
 - [ ] `latex_sanity_check.py` has been run.
 - [ ] `validate_narrative_logic.py` has been run.
 - [ ] `validate_bibtex.py` has been run.
+
+## Venue and comparison checks
+
+- [ ] Current [IEEE PES Author’s Kit](https://ieee-pes.org/publications/authors-kit/) and target-journal instructions have been checked for current limits, required files and disclosures.
+- [ ] Runtime comparisons state timed steps, solver budget, hardware, paired instances, and feasible/on-time counts.
+- [ ] Results distinguish relative percentages from percentage points and report how failed or timed-out runs were handled.
 
 ## Reproducibility
 
