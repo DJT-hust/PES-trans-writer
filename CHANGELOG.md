@@ -6,6 +6,7 @@
 - Preserve manuscript, bibliography, audit, and planning files on scaffold reruns by default.
 - Reject excess contributions rather than truncating them; support labeled multilingual statements.
 - Validate distinct contribution evidence rows, active TeX inputs, and graphics declared through `\graphicspath`.
+- Keep the empty bibliography inactive until the first verified citation is added.
 - Exercise real CLI behavior in the regression tests.
 
 ## 2026-05-17 -- Narrative logic gate repair
