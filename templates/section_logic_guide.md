@@ -4,6 +4,38 @@ Use this guide when drafting or revising IEEE PES Transactions manuscripts with 
 
 `system need -> technical bottleneck -> grouped literature gap -> proposed mechanism -> contribution-specific validation -> practical implication`.
 
+## Paragraph and sentence coherence
+
+Run this check on the requested section, then compare its opening and ending with the surrounding text. Fix structural jumps before polishing grammar.
+
+### Paragraph-to-paragraph review
+
+- Write a one-line reverse outline: one purpose per paragraph. If two paragraphs do the same work, merge or distinguish their jobs. If one paragraph advances two unrelated claims, split it or state their relationship.
+- At each boundary, ask: **What did the preceding paragraph establish, and why does the next paragraph follow?** An introduction should make the handoffs visible: system need → technical bottleneck → precisely scoped gap → the method element that addresses it. Don't jump from a broad application trend to an unmotivated method.
+- Make the handoff with a shared technical term, an unresolved question, or a specific contrast. Prefer reordering or adding a missing premise to inserting a generic bridge. A paragraph does not need a closing signpost if the relationship is already clear.
+
+### Sentence-to-sentence review
+
+- Check the information flow: each sentence should pick up established material and add a meaningful step. Ask what a reader must already know to understand it. Name the referent rather than writing “this” or “these” when more than one antecedent is possible.
+- Name the relation first: elaboration, contrast, condition, cause, or evidence. For example, if sentence B is evidence for A, state the metric and comparison rather than putting “therefore” between them. If the evidence is only correlational or conditional, do not upgrade it to a causal claim.
+- For comments, use **location → break → smallest fix**. Example: “Intro, P2 → P3: the previous paragraph establishes workload flexibility, but the next proposes grid constraints without explaining how workload timing changes feeder demand. Make that mechanism explicit before introducing the scheduling model.”
+
+### Worked example: workload flexibility to feeder feasibility
+
+**Before:**
+
+> Data centers can defer batch jobs. Distribution feeders have voltage limits.
+>
+> Therefore, we propose a network-aware scheduler.
+
+**After:**
+
+> Batch jobs can be shifted in time as long as their deadlines are met. Shifting those jobs changes when the data center draws power. If this concentrates demand in a period of low feeder headroom, a schedule that meets the job deadlines may still violate feeder voltage limits.
+>
+> This mismatch between workload and feeder feasibility motivates joint scheduling. The model therefore constrains the power profile implied by the workload decisions using feeder voltage limits.
+
+The three sentences in the first paragraph establish the missing causal chain under an explicit condition. The second paragraph picks up the resulting feasibility mismatch and names the model element that addresses it. The example is illustrative; it does not claim an observed result.
+
 ## Abstract
 
 Required flow:
