@@ -309,15 +309,14 @@ Record any manual preprocessing, excluded runs, failed cases, and hardware infor
 """
 
 
-def write_if_absent(path: Path, content: str, overwrite: bool = False) -> None:
-    """Write content unless a planning file already exists.
-
-    Existing planning files may contain project-specific edits; do not clobber
-    them during skeleton regeneration unless --overwrite-planning is passed.
-    """
-    if path.exists() and not overwrite:
-        return
-    path.write_text(content, encoding="utf-8")
+def write_if_absent(path: Path, content: str, overwrite: bool = False) -> bool:
+    """Write a generated file; never replace an existing file by default."""
+    try:
+        with path.open("w" if overwrite else "x", encoding="utf-8") as stream:
+            stream.write(content)
+    except FileExistsError:
+        return False
+    return True
 
 
 def main() -> int:
@@ -328,6 +327,10 @@ def main() -> int:
     ap.add_argument("--contributions", type=Path, help="Markdown/text file with 2--3 confirmed contribution statements")
     ap.add_argument("--draft", action="store_true", help="Allow placeholder contributions for an early scaffold only")
     ap.add_argument("--overwrite-planning", action="store_true", help="Overwrite existing narrative, figure, and evidence planning files")
+    ap.add_argument(
+        "--overwrite-manuscript", action="store_true",
+        help="Replace existing main.tex, macros.tex, generated sections, and refs.bib",
+    )
     args = ap.parse_args()
 
     contributions = require_contributions(args.contributions, draft=args.draft)
@@ -337,23 +340,30 @@ def main() -> int:
     sections_dir.mkdir(parents=True, exist_ok=True)
     figures_dir.mkdir(parents=True, exist_ok=True)
 
-    (out / "main.tex").write_text(MAIN_TEX.replace("__TITLE__", latex_escape(args.title)), encoding="utf-8")
-    (out / "macros.tex").write_text(MACROS, encoding="utf-8")
-    for name, content in build_sections(contributions, args.draft).items():
-        (sections_dir / name).write_text(content, encoding="utf-8")
-    (out / "refs.bib").write_text(REFS, encoding="utf-8")
-    (out / "reference_audit.md").write_text(REFERENCE_AUDIT, encoding="utf-8")
-    write_if_absent(out / "narrative_logic_map.md", build_narrative_map(contributions, args.target_journal, args.title), args.overwrite_planning)
-    write_if_absent(out / "section_logic_checklist.md", build_section_logic_checklist(contributions), args.overwrite_planning)
-    write_if_absent(out / "contribution_map.md", contribution_map(contributions), args.overwrite_planning)
-    write_if_absent(out / "figure_plan.md", figure_plan_stub(contributions), args.overwrite_planning)
-    write_if_absent(figures_dir / "figure_structures.md", figure_structures_stub(contributions), args.overwrite_planning)
-    write_if_absent(out / "claim_evidence_table.md", CLAIM_EVIDENCE, args.overwrite_planning)
-    write_if_absent(out / "reproducibility_manifest.md", REPRO_MANIFEST, args.overwrite_planning)
-
-    print(f"Wrote compile-safe IEEE skeleton to {out}")
+    manuscript = {
+        out / "main.tex": MAIN_TEX.replace("__TITLE__", latex_escape(args.title)),
+        out / "macros.tex": MACROS,
+        out / "refs.bib": REFS,
+        **{sections_dir / name: content for name, content in build_sections(contributions, args.draft).items()},
+    }
+    planning = {
+        out / "reference_audit.md": REFERENCE_AUDIT,
+        out / "narrative_logic_map.md": build_narrative_map(contributions, args.target_journal, args.title),
+        out / "section_logic_checklist.md": build_section_logic_checklist(contributions),
+        out / "contribution_map.md": contribution_map(contributions),
+        out / "figure_plan.md": figure_plan_stub(contributions),
+        figures_dir / "figure_structures.md": figure_structures_stub(contributions),
+        out / "claim_evidence_table.md": CLAIM_EVIDENCE,
+        out / "reproducibility_manifest.md": REPRO_MANIFEST,
+    }
+    saved = 0
+    for group, overwrite in ((manuscript, args.overwrite_manuscript), (planning, args.overwrite_planning)):
+        for path, content in group.items():
+            saved += write_if_absent(path, content, overwrite)
+    kept = len(manuscript) + len(planning) - saved
+    print(f"Skeleton at {out}: wrote {saved} file(s), preserved {kept} existing file(s).")
     print(f"Target journal: {args.target_journal}")
-    print(f"Confirmed contributions: {len(contributions)}")
+    print(f"{'Draft contribution slots' if args.draft else 'Contribution statements supplied'}: {len(contributions)}")
     print("Next: complete narrative_logic_map.md, section_logic_checklist.md, claim_evidence_table.md, figure_plan.md, figures/figure_structures.md, refs.bib, and reference_audit.md.")
     return 0
 

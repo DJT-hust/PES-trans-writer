@@ -87,7 +87,7 @@ def build_narrative_map(contributions: list[str], target_journal: str, title: st
         "| Abstract | Compact argument | Problem and gap | Key verified implication | Contribution map; claim-evidence table |",
         "| Introduction | Motivate and position the paper | System need | Contributions and organization | Verified references; narrative gap |",
         "| Problem Formulation | Define the studied decision problem | System boundary and assumptions | Baseline limitation or transition to method | Code/model audit |",
-        "| Methodology | Explain how the gap is addressed | Core idea linked to C1 | Reproducible procedure linked to C2/C3 | Equations; algorithms; implementation notes |",
+        "| Methodology | Explain how the gap is addressed | Core idea linked to C1 | Reproducible procedure linked to C2 and, if applicable, C3 | Equations; algorithms; implementation notes |",
         "| Case Studies | Make validation credible | Test system and data | Metrics and baselines | Data inventory; solver settings |",
         "| Numerical Results | Prove contributions with evidence | Main observation | Mechanism and implication | Figures; tables; claim-evidence table |",
         "| Conclusion | Close without new claims | What was solved | Verified implication and limitation | Final checked claims |",
@@ -112,7 +112,7 @@ def build_narrative_map(contributions: list[str], target_journal: str, title: st
         "",
         "## 11. Drafting rule",
         "",
-        "Do not draft final prose until Sections 1--10 are filled with project-specific content and no longer contain generic TODO placeholders for the core thesis, gap, proposed mechanism, and contribution-to-evidence chain.",
+        "Do not draft final prose until Sections 1--10 are filled with project-specific content and contain verified details for the core thesis, gap, proposed mechanism, and contribution-to-evidence chain.",
         "",
     ])
     return "\n".join(lines)

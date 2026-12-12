@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Validate that the manuscript narrative-planning files exist and are usable."""
+"""Check that narrative-planning files and contribution mappings are present."""
 
 from __future__ import annotations
 
@@ -7,16 +7,17 @@ import argparse
 import re
 from pathlib import Path
 
-REQUIRED_FILES = [
+from _common import has_placeholder
+
+REQUIRED_FILES = (
     "narrative_logic_map.md",
     "section_logic_checklist.md",
     "contribution_map.md",
     "figure_plan.md",
     "figures/figure_structures.md",
     "claim_evidence_table.md",
-]
-
-MANDATORY_HEADINGS = [
+)
+MANDATORY_HEADINGS = (
     "One-sentence thesis",
     "System need",
     "Technical bottleneck",
@@ -25,48 +26,71 @@ MANDATORY_HEADINGS = [
     "Contribution-to-evidence chain",
     "Section-level storyline",
     "Result narrative plan",
-]
+)
+HEADING = re.compile(r"^ {0,3}(#{1,6})\s+(?:\d+\.\s+)?([^\n]+?)\s*#*\s*$", re.M)
+ROW = re.compile(r"^\s*\|\s*(C[1-9]\d*)\s*\|([^\n]*)$", re.M)
+CLAIM = re.compile(r"^\s*(?:[-*]\s+)?(C[1-9]\d*)\s*:", re.M)
 
-TODO_RE = re.compile(r"\b(TODO|TBD|PLACEHOLDER|UNKNOWN|XXX|\?\?\?)\b", re.I)
+
+def read_sections(text: str) -> dict[str, str]:
+    headings = list(HEADING.finditer(text))
+    return {
+        match[2]: text[match.end():headings[i + 1].start() if i + 1 < len(headings) else len(text)]
+        for i, match in enumerate(headings)
+    }
+
+
+def check_narrative(root: Path, strict: bool = False) -> list[str]:
+    issues = []
+    available = {}
+    for rel in REQUIRED_FILES:
+        path = root / rel
+        if not path.is_file():
+            issues.append(f"Missing: {rel}")
+            continue
+        text = available[rel] = path.read_text(encoding="utf-8-sig")
+        if not text.strip():
+            issues.append(f"Empty: {rel}")
+        elif strict and has_placeholder(text):
+            issues.append(f"Unresolved placeholders: {rel}")
+    if "narrative_logic_map.md" not in available:
+        return issues
+
+    sections = read_sections(available["narrative_logic_map.md"])
+    for heading in MANDATORY_HEADINGS:
+        if heading not in sections:
+            issues.append(f"Missing heading: {heading}")
+        elif strict and not sections[heading].strip():
+            issues.append(f"Empty section: {heading}")
+
+    claims = set(CLAIM.findall(sections.get("Confirmed contributions", "")))
+    expected = {"C1", "C2"} | ({"C3"} if "C3" in claims else set())
+    if claims and claims != expected:
+        issues.append("Confirmed contribution IDs must be C1 and C2, with optional C3.")
+    rows = ROW.findall(sections.get("Contribution-to-evidence chain", ""))
+    mapped = [key for key, _ in rows]
+    if set(mapped) != expected or len(mapped) != len(expected):
+        issues.append("The contribution-to-evidence chain must map each contribution exactly once.")
+    if strict:
+        for key, fields in rows:
+            cells = re.split(r"(?<!\\)\|", fields.strip().removesuffix("|"))
+            if len(cells) != 6 or any(not cell.strip() for cell in cells):
+                issues.append(f"Incomplete evidence mapping for {key}: fill all six columns.")
+    return issues
 
 
 def main() -> int:
-    ap = argparse.ArgumentParser()
+    ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("paper", type=Path, help="Paper directory")
-    ap.add_argument("--strict", action="store_true", help="Fail if narrative-planning files still contain TODO placeholders")
+    ap.add_argument("--strict", action="store_true", help="Reject placeholders and incomplete evidence rows")
     args = ap.parse_args()
-
-    issues = 0
-    for rel in REQUIRED_FILES:
-        p = args.paper / rel
-        if not p.exists():
-            print(f"MISSING: {p}")
-            issues += 1
-    narrative = args.paper / "narrative_logic_map.md"
-    if narrative.exists():
-        text = narrative.read_text(encoding="utf-8", errors="ignore")
-        for heading in MANDATORY_HEADINGS:
-            if heading not in text:
-                print(f"MISSING HEADING in narrative_logic_map.md: {heading}")
-                issues += 1
-        contrib_rows = re.findall(r"\|\s*C[1-3]\s*\|", text)
-        if len(contrib_rows) < 2:
-            print("NARRATIVE ISSUE: contribution-to-evidence chain should contain at least C1 and C2 rows.")
-            issues += 1
-        if args.strict and TODO_RE.search(text):
-            print("STRICT ISSUE: narrative_logic_map.md still contains TODO-style placeholders.")
-            issues += 1
-    if args.strict:
-        for rel in REQUIRED_FILES:
-            p = args.paper / rel
-            if p.exists() and TODO_RE.search(p.read_text(encoding="utf-8", errors="ignore")):
-                print(f"STRICT ISSUE: {rel} still contains TODO-style placeholders.")
-                issues += 1
-
+    issues = check_narrative(args.paper, args.strict)
+    for issue in issues:
+        print(issue)
     if issues:
-        print(f"Narrative logic validation found {issues} issue(s).")
+        print(f"Narrative logic validation found {len(issues)} issue(s).")
         return 1
-    print("Narrative logic gate passed.")
+    print("Narrative logic gate passed (structure only; review the underlying evidence separately).")
     return 0
 
 
