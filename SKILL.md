@@ -1,6 +1,6 @@
 ---
 name: pes-trans-writer
-description: Draft full IEEE PES Transactions manuscripts from research code and data, review or revise targeted manuscript sections without rebuilding the paper, and prepare evidence-backed point-by-point reviewer responses. Use for PES journal LaTeX, paper logic, numerical evidence, citations, and submission checks.
+description: Draft full IEEE PES Transactions manuscripts from research code and data, review or revise targeted manuscript sections without rebuilding the paper, and prepare evidence-backed point-by-point reviewer responses. Use for PES journal LaTeX, paragraph and sentence coherence, numerical evidence, citations, and submission checks.
 ---
 
 # PES-trans-writer
@@ -12,6 +12,16 @@ description: Draft full IEEE PES Transactions manuscripts from research code and
 - **Revision or rebuttal:** use [Revision and rebuttal](examples/revision_workflow.md). Distinguish completed changes from proposed work and do not contact a journal or submit anything.
 
 For journal fit, length, abstract, disclosures, or submission rules, check the [current IEEE PES Author’s Kit](https://ieee-pes.org/publications/authors-kit/) and target journal instructions. Do not treat a scaffold or the tool output as a compliance certification.
+
+## Required coherence pass
+
+For prose drafting, editing, and review, check the argument before polishing language. Inspect the neighboring paragraphs when available, even if only one paragraph is in scope; edit only the requested text.
+
+1. **Between paragraphs:** state each paragraph's job in one line. Read consecutive paragraph openings and endings together. Identify what the first establishes and why the next follows: a consequence, limitation, contrast, or question it answers. If the relationship is missing, reorder, merge, split, or supply the supported premise before adding a transition sentence.
+2. **Between sentences:** verify what each sentence carries forward and what new information it adds. Introduce terms and conditions before using them; give “this,” “these,” and “such” a precise referent. Check the intended relation (e.g., cause, contrast, elaboration, or evidence). Do not use “therefore” without a premise or “however” without a contrast.
+3. **Review output:** point to the exact boundary or sentence pair, explain the missing logical step, and suggest the smallest fix. In a comments-only review, do not edit the source. If the bridge would require new evidence, flag it rather than inventing a rationale.
+
+Start with the [coherence walkthrough](templates/section_logic_guide.md#paragraph-and-sentence-coherence) when reviewing an introduction or repairing flow. Do not add connectors mechanically or force every paragraph to end with a signpost.
 
 ## Inputs
 
@@ -85,7 +95,7 @@ Follow IEEE PES Transactions conventions:
 4. Run `scripts/build_narrative_map.py --contributions ...` and complete the narrative map.
 5. Run `scripts/build_figure_plan.py --contributions ...`.
 6. Run `scripts/build_ieee_skeleton.py --contributions ...`. Regeneration preserves all existing outputs by default. When new contributions conflict with an existing map or text, reconcile deliberately; do not overwrite a draft merely to refresh a template.
-7. Draft each section only from the completed narrative map, verified project evidence, and confirmed contributions.
+7. Draft each section only from the completed narrative map, verified project evidence, and confirmed contributions. Run the coherence pass before the wording pass.
 8. Add references only after verification and BibTeX audit.
 9. Run `scripts/validate_narrative_logic.py`, `scripts/validate_bibtex.py`, and `scripts/latex_sanity_check.py`.
 10. Update `claim_evidence_table.md` and `reproducibility_manifest.md` before finalizing.
